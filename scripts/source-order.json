@@ -1,0 +1,20 @@
+[
+  "shared/base.js",
+  "solar/surface.js",
+  "solar/renderer.js",
+  "solar/controls.js",
+  "solar/additional-events.js",
+  "shared/modes.js",
+  "render/canvas.js",
+  "planet/simulation.js",
+  "stellar/simulation.js",
+  "shared/alternate-frame.js",
+  "shared/units.js",
+  "solar/rotation.js",
+  "planet/orbits.js",
+  "planet/space-weather.js",
+  "stellar/evolution.js",
+  "stellar/climate.js",
+  "render/textures.js",
+  "shared/main.js"
+]

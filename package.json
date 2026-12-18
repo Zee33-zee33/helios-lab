@@ -1,0 +1,15 @@
+{
+  "name": "helios-lab",
+  "version": "1.0.0",
+  "description": "Interactive solar activity, orbital mechanics, stellar evolution, and planetary climate",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "check": "node scripts/build.mjs --check && node --test",
+    "release:html": "node scripts/build.mjs --release"
+  }
+}

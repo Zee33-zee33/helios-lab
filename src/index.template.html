@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b10">
+<meta name="description" content="Explore the Sun’s surface, magnetic loops, flares and coronal mass ejections in an interactive simulation.">
+<title>Helios Lab · Solar activity simulator</title>
+<!-- HELIOS_STYLES -->
+</head>
+<body>
+<main class="shell">
+  <header class="intro">
+    <div class="identity"><div class="mark" aria-hidden="true"></div><div><h1>Helios Lab</h1><p>Solar activity simulator</p></div></div>
+    <span class="badge">SIMULATION</span>
+  </header>
+  <nav class="mode-nav" aria-label="Simulator modes">
+    <button type="button" class="toggle" data-mode="solar" aria-pressed="true">Solar activity</button>
+    <button type="button" class="toggle" data-mode="planet" aria-pressed="false">Planet system</button>
+    <button type="button" class="toggle" data-mode="life" aria-pressed="false">Star life cycle</button>
+  </nav>
+  <div class="workspace" id="solar-panel">
+    <section class="instrument" aria-label="Solar viewer">
+      <div class="stage" id="stage" tabindex="0" aria-label="Interactive Sun. Drag or use arrow keys to rotate. Use plus or minus to zoom.">
+        <canvas id="stars" aria-hidden="true"></canvas><canvas id="surface" aria-hidden="true"></canvas><canvas id="effects" aria-hidden="true"></canvas>
+        <div class="viewport-head"><span class="view-indicator" id="view-label">PHOTOSPHERE</span><span id="zoom-label">1.00× ZOOM</span></div>
+        <div class="viewport-foot"><span>DRAG TO ORBIT</span><div class="zoom" aria-label="Camera controls"><button id="out" type="button" aria-label="Zoom out">−</button><button id="in" type="button" aria-label="Zoom in">+</button><button id="home" type="button">Reset view</button></div></div>
+        <div class="fallback" id="fallback" hidden>WebGL unavailable. Showing a lower-detail surface.</div>
+      </div>
+      <div class="transport">
+        <button class="quiet" id="play" type="button">Pause</button>
+        <input id="timeline" type="range" min="0" max="20" step=".05" value="0" aria-label="Playback position in seconds">
+        <output id="timer" for="timeline">00.0 s</output>
+      </div>
+    </section>
+    <aside class="sidebar" aria-label="Simulation controls">
+      <section class="panel"><h2>Trigger an event</h2>
+        <div class="actions" id="events">
+          <button class="action primary" type="button" data-event="flare"><strong>Solar flare</strong><span>A flash above an active region</span></button>
+          <button class="action" type="button" data-event="prominence"><strong>Prominence</strong><span>Glowing plasma along magnetic loops</span></button>
+          <button class="action" type="button" data-event="cme"><strong>Coronal mass ejection</strong><span>A cloud of plasma expanding into space</span></button>
+          <button class="action" type="button" data-event="sunspots"><strong>Sunspot emergence</strong><span>A pair of dark patches grows on the surface</span></button>
+          <button class="action" type="button" data-event="wind"><strong>Coronal hole and fast wind</strong><span>Follow charged particles along open field lines</span></button>
+          <button class="action" type="button" data-event="spicules"><strong>Spicule burst</strong><span>Short-lived jets rise above the limb</span></button>
+          <button class="action" type="button" data-event="rotation"><strong>Surface rotation</strong><span>Follow sunspots across the disk</span></button>
+        </div>
+      </section>
+      <section class="panel"><h2>Viewing controls</h2>
+        <span class="field-title" id="layers-title">Layer</span>
+        <div class="group" id="layers" role="group" aria-labelledby="layers-title">
+          <button type="button" class="toggle" data-layer="0" aria-pressed="true">Surface</button>
+          <button type="button" class="toggle" data-layer="1" aria-pressed="false">Corona</button>
+          <button type="button" class="toggle" data-layer="2" aria-pressed="false">Magnetic field</button>
+        </div>
+        <span class="field-title" id="speed-title">Speed</span>
+        <div class="group" id="rates" role="group" aria-labelledby="speed-title">
+          <button type="button" class="toggle" data-rate=".25" aria-pressed="false">0.25×</button>
+          <button type="button" class="toggle" data-rate="1" aria-pressed="true">1×</button>
+          <button type="button" class="toggle" data-rate="4" aria-pressed="false">4×</button>
+        </div>
+        <label class="check"><input id="grid" type="checkbox"> Latitude and longitude grid</label>
+        <div class="model-section">
+          <div class="model-control"><label for="solar-latitude">Track a solar latitude <output id="solar-lat-value">30° N</output></label><input id="solar-latitude" type="range" min="-85" max="85" value="30" step="1"></div>
+          <label class="check"><input id="solar-trace" type="checkbox" checked> Compare with the equator</label>
+          <dl class="numbers">
+            <div><dt>Rotation period</dt><dd id="solar-period"></dd></div>
+            <div><dt>Angular speed</dt><dd id="solar-omega"></dd></div>
+            <div><dt>Elapsed solar days</dt><dd id="solar-days"></dd></div>
+            <div><dt>Lag vs. equator</dt><dd id="solar-lag"></dd></div>
+          </dl>
+          <details class="model-details"><summary>Rotation model</summary>
+            <span class="equation">Ω(φ) = 14.4 − 4.4 sin²φ °/day</span>
+            <p>φ is solar latitude. This fit gives 25 days at the equator and 36 at the poles. One playback second advances 0.15 solar days at 1×.</p>
+          </details>
+        </div>
+      </section>
+      <section class="panel" aria-live="polite"><h2>Current activity</h2><p class="event-name" id="event-name">Surface rotation</p><p class="event-description" id="event-description">Sunspots drift with the surface. Lower latitudes rotate faster than regions nearer the poles.</p></section>
+    </aside>
+  </div>
+  <section id="planet-panel" class="mode-panel" hidden aria-label="Planet system">
+    <div class="workspace">
+      <div class="instrument">
+        <div class="stage scene-alt">
+          <canvas id="planet-canvas" role="img" aria-label="Animated mock planetary system or selected planet"></canvas>
+          <div class="viewport-head"><span class="view-indicator" id="planet-view">SYSTEM VIEW</span><span>SIMULATED DATA</span></div>
+          <div class="viewport-foot"><span id="planet-caption">Orbit sizes and planet sizes are exaggerated</span></div>
+        </div>
+        <div class="transport">
+          <button type="button" class="quiet" id="planet-play">Pause</button>
+          <input id="planet-timeline" type="range" min="0" max="1461" step="1" value="0" aria-label="Simulated orbital day">
+          <output id="planet-time" for="planet-timeline">Day 0</output>
+        </div>
+      </div>
+      <aside class="sidebar" aria-label="Planet controls">
+        <section class="panel">
+          <h2>Choose a view</h2>
+          <div class="positions" id="planet-focus">
+            <button type="button" class="toggle" data-focus="0" aria-pressed="true">System</button>
+            <button type="button" class="toggle" data-focus="1" aria-pressed="false">Mercury</button>
+            <button type="button" class="toggle" data-focus="2" aria-pressed="false">Earth</button>
+            <button type="button" class="toggle" data-focus="3" aria-pressed="false">Mars</button>
+            <button type="button" class="toggle" data-focus="4" aria-pressed="false">Saturn</button>
+            <button type="button" class="toggle" data-focus="5" aria-pressed="false">Test orbit</button>
+          </div>
+          <div id="orbit-lab" hidden>
+            <div class="model-control"><label for="orbit-a">Semimajor axis <output id="orbit-a-value">1.75 AU</output></label><input type="range" id="orbit-a" min=".45" max="3" step=".01" value="1.75"></div>
+            <div class="model-control"><label for="orbit-e">Eccentricity <output id="orbit-e-value">0.45</output></label><input type="range" id="orbit-e" min="0" max=".8" step=".01" value=".45"></div>
+          </div>
+          <label class="check"><input id="orbit-areas" type="checkbox"> Equal-time wedges</label>
+          <span class="field-title" id="planet-speed-title">Time speed</span>
+          <div class="group" id="planet-rates" role="group" aria-labelledby="planet-speed-title">
+            <button type="button" class="toggle" data-speed="1" aria-pressed="false">1 day/s</button>
+            <button type="button" class="toggle" data-speed="15" aria-pressed="true">15 days/s</button>
+            <button type="button" class="toggle" data-speed="90" aria-pressed="false">90 days/s</button>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Space weather</h2>
+          <div class="actions"><button id="planet-storm" type="button" class="action primary"><strong>Launch an Earth-directed storm</strong><span>Watch it travel to Earth and trigger auroras</span></button></div>
+          <div class="model-control"><label for="storm-speed">Initial speed <output id="storm-speed-value">950 km/s</output></label><input type="range" id="storm-speed" min="250" max="2500" step="25" value="950"></div>
+          <p class="meta" id="storm-state" role="status">No storm in progress</p>
+          <dl class="numbers" id="storm-readout" hidden>
+            <div><dt id="storm-eta-label">Arrival in</dt><dd id="storm-eta"></dd></div>
+            <div><dt id="storm-current-label">Front speed</dt><dd id="storm-current"></dd></div>
+            <div><dt id="storm-range-label">Front distance</dt><dd id="storm-range"></dd></div>
+            <div><dt>Earth distance at arrival</dt><dd id="storm-earth-range"></dd></div>
+          </dl>
+          <details class="model-details"><summary>Propagation model</summary>
+            <span class="equation">v(t) = w + (v₀ − w)e<sup>−t/τ</sup></span>
+            <p>The front speed relaxes toward a 400 km/s solar wind with a 1.25-day time constant. The model finds the first time its distance reaches Earth's orbital distance. The storm is aimed at Earth's predicted position. Auroras are illustrative.</p>
+          </details>
+        </section>
+        <section class="panel"><h2 id="planet-name">Solar system</h2><p class="event-description" id="planet-description">Four planets on simplified elliptical orbits. Their positions and weather are simulated.</p>
+          <dl class="numbers"><div><dt id="planet-orbit-label">Clock</dt><dd id="planet-orbit">Day 0</dd></div><div><dt id="planet-distance-label">Planets shown</dt><dd id="planet-distance">4</dd></div>
+            <div id="orbit-velocity-tile" hidden><dt>Orbital speed</dt><dd id="orbit-velocity"></dd></div>
+            <div id="orbit-anomaly-tile" hidden><dt>True anomaly</dt><dd id="orbit-anomaly"></dd></div>
+          </dl>
+          <details class="model-details"><summary>Kepler model</summary>
+            <span class="equation">P = 2π√(a³/μ)</span>
+            <span class="equation">E − e sin E = 2πt/P + M₀ (mod 2π)</span>
+            <span class="equation">v = √[μ(2/r − 1/a)]</span>
+            <p>These two-body orbits use a fixed Sun and a fictional starting alignment. Distances on the overview are compressed. Equal-time wedges show an uncompressed inset for the selected orbit.</p>
+          </details>
+        </section>
+      </aside>
+    </div>
+  </section>
+  <section id="life-panel" class="mode-panel" hidden aria-label="Star life cycle">
+    <div class="workspace">
+      <div class="instrument">
+        <div class="stage scene-alt">
+          <canvas id="life-canvas" role="img" aria-label="Illustration of the selected stellar evolution phase"></canvas>
+          <div class="viewport-head"><span class="view-indicator" id="life-view">STELLAR NURSERY</span><span id="mass-label">1 SOLAR MASS</span></div>
+          <div class="viewport-foot"><span id="life-caption">Illustrative sequence</span></div>
+        </div>
+        <div class="transport">
+          <button type="button" class="quiet" id="life-play">Play</button>
+          <input id="life-timeline" type="range" min="0" max="100" step=".1" value="0" aria-label="Position along the stellar evolution track">
+          <output id="life-time" for="life-timeline">0%</output>
+        </div>
+        <div class="chart">
+          <h2>Hertzsprung–Russell diagram</h2>
+          <canvas id="hr-canvas" role="img" aria-label="Logarithmic chart of model luminosity against temperature, with hotter stars on the left. The selected phase is highlighted."></canvas>
+          <p id="hr-status"></p>
+        </div>
+        <section class="climate-panel" aria-labelledby="climate-title">
+          <div>
+            <div class="climate-head"><h2 id="climate-title">Planet climate</h2><label class="check"><input id="life-planet-visible" type="checkbox" checked> Show globe</label></div>
+            <p class="event-description" id="climate-state">Choose a stellar phase to see how an orbiting rocky planet responds.</p>
+            <dl class="numbers climate-factors">
+              <div><dt>Incoming light</dt><dd id="climate-flux"></dd></div>
+              <div><dt>Equilibrium temp.</dt><dd id="climate-eq"></dd></div>
+              <div><dt>Surface estimate</dt><dd id="climate-temp"></dd></div>
+              <div><dt>UV at atmosphere</dt><dd id="climate-uv"></dd></div>
+            </dl>
+          </div>
+          <div>
+            <div class="climate-controls">
+              <div class="model-control"><label for="climate-orbit">Orbit <output id="climate-orbit-value"></output></label><input id="climate-orbit" type="range" min="-1" max="2.18" value="0" step=".01" aria-label="Orbital distance on a logarithmic scale"></div>
+              <div class="model-control"><label for="climate-albedo">Albedo <output id="climate-albedo-value"></output></label><input id="climate-albedo" type="range" min="0" max=".9" value=".3" step=".01"></div>
+              <div class="model-control"><label for="climate-pressure">Air pressure <output id="climate-pressure-value"></output></label><input id="climate-pressure" type="range" min="-3" max="1" value="0" step=".025" aria-label="Atmospheric pressure on a logarithmic scale"></div>
+              <div class="model-control"><label for="climate-greenhouse">Greenhouse warming <output id="climate-greenhouse-value"></output></label><input id="climate-greenhouse" type="range" min="0" max="95" value="33" step="1"></div>
+            </div>
+            <button type="button" id="climate-earth" class="toggle climate-note">Load Earth-like baseline</button>
+            <details class="model-details"><summary>Climate model</summary>
+              <span class="equation">F/F⊕ = (L/L☉)/(a/AU)²</span>
+              <span class="equation">Tₑq = [F(1−A)/(4σ)]<sup>¼</sup></span>
+              <p>Albedo is the fraction of light reflected. The model assumes uniform heat redistribution and adds your greenhouse setting to the equilibrium temperature. The water check uses the freezing point and a pressure-dependent boiling point. The UV value is a blackbody estimate at the top of the atmosphere. This model keeps the orbit fixed and evaluates water conditions without predicting life or atmospheric loss.</p>
+            </details>
+          </div>
+        </section>
+      </div>
+      <aside class="sidebar" aria-label="Star evolution controls">
+        <section class="panel"><h2>Starting mass</h2><div id="life-masses" class="group">
+          <button type="button" class="toggle" data-mass="solar" aria-pressed="true">Sun-like</button>
+          <button type="button" class="toggle" data-mass="massive" aria-pressed="false">Massive</button>
+          <button type="button" class="toggle" data-mass="extreme" aria-pressed="false">Very massive</button>
+        </div><p class="meta">Representative examples. Stage widths are adjusted so brief events remain visible.</p></section>
+        <section class="panel"><h2>Evolution stages</h2><div class="chapter-list" id="life-chapters"></div></section>
+        <section class="panel"><h2 id="life-name">Stellar nursery</h2><p class="event-description" id="life-description"></p>
+          <dl class="numbers">
+            <div><dt>Temperature</dt><dd id="star-temperature"></dd></div>
+            <div><dt>Luminosity</dt><dd id="star-luminosity"></dd></div>
+            <div><dt>Radius</dt><dd id="star-radius"></dd></div>
+            <div><dt>Main-seq. lifetime</dt><dd id="star-lifetime"></dd></div>
+          </dl>
+          <details class="model-details"><summary>Stellar model</summary>
+            <span class="equation">L/L☉ = (R/R☉)²(T/5772 K)⁴</span>
+            <span class="equation">tₘₛ ≈ 10 Gyr × (M/M☉)/(Lₘₛ/L☉)</span>
+            <p>Main-sequence luminosity uses an approximate mass–luminosity relation with a shallower slope above ten solar masses. The surrounding stages are illustrative waypoints. Lifetime is an estimate for the main sequence only.</p>
+          </details>
+        </section>
+      </aside>
+    </div>
+  </section>
+  <p class="meta sources">Scientific background from <a href="https://science.nasa.gov/sun/what-is-the-solar-wind/">NASA Solar Wind</a> and <a href="https://science.nasa.gov/mission/webb/star-lifecycle/">NASA Star Lifecycle</a>, <a href="https://science.nasa.gov/sun/facts/">NASA Sun Facts</a>, <a href="https://science.nasa.gov/solar-system/orbits-and-keplers-laws/">NASA Kepler’s Laws</a>, <a href="https://www.swpc.noaa.gov/phenomena/coronal-mass-ejections">NOAA CME overview</a>, <a href="https://openstax.org/books/astronomy-2e/pages/18-3-diameters-of-stars">OpenStax stellar radii</a>, and <a href="https://science.nasa.gov/resource/what-is-the-habitable-zone/">NASA’s habitable zone overview</a>.</p>
+
+  <footer class="meta">Created by Z. Inshan.</footer>
+</main>
+<!-- HELIOS_SCRIPT -->
+</body>
+</html>
