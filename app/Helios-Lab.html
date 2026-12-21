@@ -122,7 +122,7 @@
             <div class="model-control"><label for="orbit-a">Semimajor axis <output id="orbit-a-value">1.75 AU</output></label><input type="range" id="orbit-a" min=".45" max="3" step=".01" value="1.75"></div>
             <div class="model-control"><label for="orbit-e">Eccentricity <output id="orbit-e-value">0.45</output></label><input type="range" id="orbit-e" min="0" max=".8" step=".01" value=".45"></div>
           </div>
-          <label class="check"><input id="orbit-areas" type="checkbox"> Equal-time wedges</label>
+          <label class="check"><input id="orbit-areas" type="checkbox"> Equal-time wedges</label><button type="button" class="quiet" id="orbit-export">Export one modeled orbit (CSV)</button><p class="meta" id="orbit-export-status" role="status">Export 181 equal-time samples for the selected planet (Earth in system view).</p>
           <span class="field-title" id="planet-speed-title">Time speed</span>
           <div class="group" id="planet-rates" role="group" aria-labelledby="planet-speed-title">
             <button type="button" class="toggle" data-speed="1" aria-pressed="false">1 day/s</button>
@@ -1146,6 +1146,15 @@ $('planet-storm').onclick=() => {
   updatePlanetControls();
 };
 
+$('orbit-export').onclick=()=>{
+  const focus=planetState.focus||2,planet=focusedPlanet(focus);
+  const csv=orbitCsv(planet,planetState.days);
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='helios-modeled-orbit.csv';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setText('orbit-export-status','Exported 181 simulated samples for '+planet.name+'. This is a model, not an ephemeris.');
+};
+
 // Stellar stage navigation and scene rendering
 function chapterFor(stages,progress) {
   return stages.findLastIndex(([start])=>progress>=start);
@@ -1477,6 +1486,20 @@ function drawOrbitLab(context,size,planet,days,wedges) {
   } else {
     context.fillText('Perihelion '+formatNumber(planet.a*(1-planet.e),2)+' AU · Aphelion '+formatNumber(planet.a*(1+planet.e),2)+' AU',14,height-42);
   }
+}
+
+// One complete modeled orbit, sampled at uniform simulated-time intervals.
+function orbitSamples(planet,start,segments=180){
+  if(!planet||!Number.isFinite(planet.a)||planet.a<=0||!Number.isFinite(planet.e)||planet.e<0||planet.e>=1||!Number.isFinite(planet.phase)||!Number.isFinite(start)||!Number.isInteger(segments)||segments<2||segments>10000)throw Error('Invalid orbit sampling input.');
+  const period=orbitalPeriod(planet.a);
+  return Array.from({length:segments+1},(_,i)=>{
+    const elapsed=i*period/segments,d=orbitalState(planet,start+elapsed);
+    return {elapsed,day:start+elapsed,distance:d.distance,speed:d.speed,anomaly:d.trueAnomaly,x:d.x*planet.a,y:d.y*planet.a};
+  });
+}
+function orbitCsv(planet,start,segments=180){
+  const rows=orbitSamples(planet,start,segments);
+  return ['elapsed_days,simulation_day,distance_au,speed_km_s,true_anomaly_deg,x_au,y_au,semimajor_axis_au,eccentricity',...rows.map(r=>[r.elapsed,r.day,r.distance,r.speed,r.anomaly,r.x,r.y,planet.a,planet.e].map(x=>x.toFixed(9)).join(','))].join('\r\n')+'\r\n';
 }
 
 // Analytic propagation and Earth interception

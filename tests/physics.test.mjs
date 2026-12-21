@@ -10,7 +10,7 @@ const sources = paths.map((name) => {
 });
 const makeModels = (earth) => new Function('planets','$','matchMedia',
   'const tau=2*Math.PI;\n'+sources.join('\n')+
-  '\nreturn { orbitalPeriod, solveKepler, orbitalState, createStorm, stormKinematics, stormTelemetry, mainSequence, planetClimate, solarDegreesPerDay };'
+  '\nreturn { orbitSamples, orbitCsv, orbitalPeriod, solveKepler, orbitalState, createStorm, stormKinematics, stormTelemetry, mainSequence, planetClimate, solarDegreesPerDay };'
 )([null,earth],()=>({getContext(){return {}}}),()=>({matches:false}));
 
 const near = (actual, expected, tolerance=1e-8) =>
@@ -81,3 +81,5 @@ test('water phase check, engulfment, and missing photosphere states', () => {
   assert.equal(planetClimate('solar',4,{...atmosphere,a:.2}).kind,'engulfed');
   assert.equal(planetClimate('extreme',5,atmosphere).kind,'unknown');
 });
+
+test('orbit dataset spans one full period at equal time intervals',()=>{const {orbitSamples,orbitCsv}=makeModels(earth);const rows=orbitSamples(earth,5,180);assert.equal(rows.length,181);near(rows.at(-1).elapsed,orbitalPeriod(1));near(rows[0].distance,rows.at(-1).distance);near(rows[0].speed,rows.at(-1).speed);near(rows[1].elapsed,orbitalPeriod(1)/180);near(Math.hypot(rows[5].x,rows[5].y),rows[5].distance);assert.equal(orbitCsv(earth,0,12).trim().split(/\r?\n/).length,14);assert.throws(()=>orbitSamples(earth,0,0))});

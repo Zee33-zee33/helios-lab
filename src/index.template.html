@@ -106,7 +106,7 @@
             <div class="model-control"><label for="orbit-a">Semimajor axis <output id="orbit-a-value">1.75 AU</output></label><input type="range" id="orbit-a" min=".45" max="3" step=".01" value="1.75"></div>
             <div class="model-control"><label for="orbit-e">Eccentricity <output id="orbit-e-value">0.45</output></label><input type="range" id="orbit-e" min="0" max=".8" step=".01" value=".45"></div>
           </div>
-          <label class="check"><input id="orbit-areas" type="checkbox"> Equal-time wedges</label>
+          <label class="check"><input id="orbit-areas" type="checkbox"> Equal-time wedges</label><button type="button" class="quiet" id="orbit-export">Export one modeled orbit (CSV)</button><p class="meta" id="orbit-export-status" role="status">Export 181 equal-time samples for the selected planet (Earth in system view).</p>
           <span class="field-title" id="planet-speed-title">Time speed</span>
           <div class="group" id="planet-rates" role="group" aria-labelledby="planet-speed-title">
             <button type="button" class="toggle" data-speed="1" aria-pressed="false">1 day/s</button>

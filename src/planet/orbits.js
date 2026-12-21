@@ -93,3 +93,17 @@ function drawOrbitLab(context,size,planet,days,wedges) {
     context.fillText('Perihelion '+formatNumber(planet.a*(1-planet.e),2)+' AU · Aphelion '+formatNumber(planet.a*(1+planet.e),2)+' AU',14,height-42);
   }
 }
+
+// One complete modeled orbit, sampled at uniform simulated-time intervals.
+function orbitSamples(planet,start,segments=180){
+  if(!planet||!Number.isFinite(planet.a)||planet.a<=0||!Number.isFinite(planet.e)||planet.e<0||planet.e>=1||!Number.isFinite(planet.phase)||!Number.isFinite(start)||!Number.isInteger(segments)||segments<2||segments>10000)throw Error('Invalid orbit sampling input.');
+  const period=orbitalPeriod(planet.a);
+  return Array.from({length:segments+1},(_,i)=>{
+    const elapsed=i*period/segments,d=orbitalState(planet,start+elapsed);
+    return {elapsed,day:start+elapsed,distance:d.distance,speed:d.speed,anomaly:d.trueAnomaly,x:d.x*planet.a,y:d.y*planet.a};
+  });
+}
+function orbitCsv(planet,start,segments=180){
+  const rows=orbitSamples(planet,start,segments);
+  return ['elapsed_days,simulation_day,distance_au,speed_km_s,true_anomaly_deg,x_au,y_au,semimajor_axis_au,eccentricity',...rows.map(r=>[r.elapsed,r.day,r.distance,r.speed,r.anomaly,r.x,r.y,planet.a,planet.e].map(x=>x.toFixed(9)).join(','))].join('\r\n')+'\r\n';
+}

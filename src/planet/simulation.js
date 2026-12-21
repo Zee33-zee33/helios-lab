@@ -134,3 +134,12 @@ $('planet-storm').onclick=() => {
   if (planetState.focus!==2) selectPlanet(0);
   updatePlanetControls();
 };
+
+$('orbit-export').onclick=()=>{
+  const focus=planetState.focus||2,planet=focusedPlanet(focus);
+  const csv=orbitCsv(planet,planetState.days);
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='helios-modeled-orbit.csv';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setText('orbit-export-status','Exported 181 simulated samples for '+planet.name+'. This is a model, not an ephemeris.');
+};
