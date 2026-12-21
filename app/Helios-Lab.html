@@ -224,7 +224,7 @@
           <button type="button" class="toggle" data-mass="massive" aria-pressed="false">Massive</button>
           <button type="button" class="toggle" data-mass="extreme" aria-pressed="false">Very massive</button>
         </div><p class="meta">Representative examples. Stage widths are adjusted so brief events remain visible.</p></section>
-        <section class="panel"><h2>Evolution stages</h2><div class="chapter-list" id="life-chapters"></div></section>
+        <section class="panel"><h2>Evolution stages</h2><div class="chapter-list" id="life-chapters"></div><button type="button" class="quiet" id="life-export">Export modeled stages (CSV)</button><p class="meta" id="life-export-status" role="status">Illustrative measurements; display progress is not elapsed time.</p></section>
         <section class="panel"><h2 id="life-name">Stellar nursery</h2><p class="event-description" id="life-description"></p>
           <dl class="numbers">
             <div><dt>Temperature</dt><dd id="star-temperature"></dd></div>
@@ -1219,6 +1219,13 @@ $('life-chapters').addEventListener('click',(event) => {
   lifeState.running=false;
   updateLifeControls();
 });
+$('life-export').onclick=()=>{
+  const data=stellarTrackCsv(lifeState.mass,tracks[lifeState.mass].stages);
+  const url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='helios-'+lifeState.mass+'-modeled-stellar-track.csv';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setText('life-export-status','Exported representative model stages. Blank measurements are not modeled; display progress is not physical elapsed time.');
+};
 $('life-play').onclick=() => {
   if (lifeState.progress>=100) lifeState.progress=0;
   lifeState.running=!lifeState.running;
@@ -1568,6 +1575,19 @@ function stellarState(track,index) {
   if (index===2) return mainSequence(trackMass[track]);
   const [temperature,radius]=sample;
   return {temperature,radius,luminosity:radius**2*(temperature/SOLAR_TEMP)**4};
+}
+
+// CSV values are the same representative waypoints as the diagram, not observed star data.
+function stellarTrackCsv(track, stages) {
+  if (!Object.hasOwn(trackMass,track) || !Array.isArray(stages) || stages.length!==phaseModels[track].length) throw new Error('Unknown stellar track');
+  const quote=value=>'"'+String(value).replaceAll('"','""')+'"';
+  const number=value=>Number.isFinite(value)?Number(value.toPrecision(8)):'';
+  const heading='model,starting_mass_solar,stage,display_progress_percent,temperature_K,radius_solar,luminosity_solar,estimated_main_sequence_lifetime_years';
+  const duration=mainSequence(trackMass[track]).lifetime;
+  return [heading,...stages.map(([progress,name],index)=>{
+    const state=stellarState(track,index);
+    return ['illustrative_waypoint',trackMass[track],quote(name),progress,number(state?.temperature),number(state?.radius),number(state?.luminosity),number(duration)].join(',');
+  })].join('\r\n')+'\r\n';
 }
 
 function durationLabel(years) {

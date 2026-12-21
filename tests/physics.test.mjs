@@ -10,7 +10,7 @@ const sources = paths.map((name) => {
 });
 const makeModels = (earth) => new Function('planets','$','matchMedia',
   'const tau=2*Math.PI;\n'+sources.join('\n')+
-  '\nreturn { orbitSamples, orbitCsv, orbitalPeriod, solveKepler, orbitalState, createStorm, stormKinematics, stormTelemetry, mainSequence, planetClimate, solarDegreesPerDay };'
+  '\nreturn { orbitSamples, orbitCsv, orbitalPeriod, solveKepler, orbitalState, createStorm, stormKinematics, stormTelemetry, mainSequence, stellarTrackCsv, planetClimate, solarDegreesPerDay };'
 )([null,earth],()=>({getContext(){return {}}}),()=>({matches:false}));
 
 const near = (actual, expected, tolerance=1e-8) =>
@@ -83,3 +83,13 @@ test('water phase check, engulfment, and missing photosphere states', () => {
 });
 
 test('orbit dataset spans one full period at equal time intervals',()=>{const {orbitSamples,orbitCsv}=makeModels(earth);const rows=orbitSamples(earth,5,180);assert.equal(rows.length,181);near(rows.at(-1).elapsed,orbitalPeriod(1));near(rows[0].distance,rows.at(-1).distance);near(rows[0].speed,rows.at(-1).speed);near(rows[1].elapsed,orbitalPeriod(1)/180);near(Math.hypot(rows[5].x,rows[5].y),rows[5].distance);assert.equal(orbitCsv(earth,0,12).trim().split(/\r?\n/).length,14);assert.throws(()=>orbitSamples(earth,0,0))});
+
+test('stellar CSV preserves missing model values and uses existing solar estimates',()=>{
+  const {stellarTrackCsv}=makeModels(earth);
+  const stages=Array.from({length:6},(_,i)=>[i*20,'stage '+i]);
+  const rows=stellarTrackCsv('solar',stages).trim().split('\r\n');
+  assert.equal(rows.length,7);assert.match(rows[0],/display_progress_percent/);
+  assert.equal(rows[1],'illustrative_waypoint,1,"stage 0",0,,,,10000000000');
+  const main=rows[3].split(',');assert.deepEqual(main.slice(4,7),['5772','1','1']);
+  assert.throws(()=>stellarTrackCsv('unknown',stages));assert.throws(()=>stellarTrackCsv('solar',[]));
+});

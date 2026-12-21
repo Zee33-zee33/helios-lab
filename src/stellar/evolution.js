@@ -21,6 +21,19 @@ function stellarState(track,index) {
   return {temperature,radius,luminosity:radius**2*(temperature/SOLAR_TEMP)**4};
 }
 
+// CSV values are the same representative waypoints as the diagram, not observed star data.
+function stellarTrackCsv(track, stages) {
+  if (!Object.hasOwn(trackMass,track) || !Array.isArray(stages) || stages.length!==phaseModels[track].length) throw new Error('Unknown stellar track');
+  const quote=value=>'"'+String(value).replaceAll('"','""')+'"';
+  const number=value=>Number.isFinite(value)?Number(value.toPrecision(8)):'';
+  const heading='model,starting_mass_solar,stage,display_progress_percent,temperature_K,radius_solar,luminosity_solar,estimated_main_sequence_lifetime_years';
+  const duration=mainSequence(trackMass[track]).lifetime;
+  return [heading,...stages.map(([progress,name],index)=>{
+    const state=stellarState(track,index);
+    return ['illustrative_waypoint',trackMass[track],quote(name),progress,number(state?.temperature),number(state?.radius),number(state?.luminosity),number(duration)].join(',');
+  })].join('\r\n')+'\r\n';
+}
+
 function durationLabel(years) {
   return years>=1e9?formatNumber(years/1e9,2)+' Gyr':formatNumber(years/1e6,2)+' Myr';
 }

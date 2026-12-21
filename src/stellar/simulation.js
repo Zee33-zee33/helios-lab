@@ -50,6 +50,13 @@ $('life-chapters').addEventListener('click',(event) => {
   lifeState.running=false;
   updateLifeControls();
 });
+$('life-export').onclick=()=>{
+  const data=stellarTrackCsv(lifeState.mass,tracks[lifeState.mass].stages);
+  const url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='helios-'+lifeState.mass+'-modeled-stellar-track.csv';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setText('life-export-status','Exported representative model stages. Blank measurements are not modeled; display progress is not physical elapsed time.');
+};
 $('life-play').onclick=() => {
   if (lifeState.progress>=100) lifeState.progress=0;
   lifeState.running=!lifeState.running;
